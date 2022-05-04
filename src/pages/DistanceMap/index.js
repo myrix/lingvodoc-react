@@ -25,7 +25,7 @@ const DistanceMap = ({
   mainGroupDictionaresAndLanguages
 }) => {
   const {
-    language_tree: languageTree,
+    language_order: languageTree,
     dictionaries,
     loading,
     perspectives,
@@ -86,7 +86,7 @@ const DistanceMap = ({
 
 DistanceMap.propTypes = {
   dictionaryWithPerspectives: PropTypes.shape({
-    language_tree: PropTypes.array,
+    language_order: PropTypes.array,
     dictionaries: PropTypes.array,
     loading: PropTypes.bool
   }),

@@ -11,6 +11,7 @@ import { chooseTranslation as T } from "api/i18n";
 import config from "config";
 import { toggleDictionary } from "ducks/home";
 import TranslationContext from "Layout/TranslationContext";
+import { compositeIdToString as id2str } from "utils/compositeId";
 
 import { checkLanguage } from "./LangsNav";
 
@@ -23,64 +24,62 @@ function toId(arr, prefix = null) {
   return joiner.join("/");
 }
 
-const Perspective = ({ perspective: p }) => (
-  <Dropdown.Item as={Link} to={`/dictionary/${toId(p.get("parent_id"))}/perspective/${toId(p.get("id"))}`}>
+const Perspective = ({ dictionary: d, perspective: p }) => (
+  <Dropdown.Item as={Link} to={`/dictionary/${toId(d.id)}/perspective/${toId(p.id)}`}>
     {/* Permissions are shown in desktop or proxy version only */}
     {(config.buildType === "desktop" || config.buildType === "proxy") && (
       <span>
-        {p.get("view") && <Icon name="book" />}
-        {p.get("edit") && <Icon name="edit" />}
-        {p.get("publish") && <Icon name="external share" />}
-        {p.get("limited") && <Icon name="privacy" />}
+        {p.view && <Icon name="book" />}
+        {p.edit && <Icon name="edit" />}
+        {p.publish && <Icon name="external share" />}
+        {p.limited && <Icon name="privacy" />}
       </span>
     )}
-    {T(p.get("translations").toJS())}
+    {p.translations && T(p.translations)}
   </Dropdown.Item>
 );
 
 Perspective.propTypes = {
-  perspective: PropTypes.instanceOf(Immutable.Map).isRequired
+  perspective: PropTypes.object.isRequired
 };
 
-const Dict = ({ dictionary, actions, selected, canSelectDictionaries }) => {
-  const id = dictionary.get("id");
-  const translations = dictionary.get("translations");
-  const status = dictionary.get("status");
-  let perspectives = dictionary.get("children");
-  const authors = dictionary.getIn(["additional_metadata", "authors"]);
-  const isDownloaded = dictionary.get("isDownloaded");
-  const isChecked = selected.has(id);
-
-  if (Array.isArray(perspectives)) {
-    perspectives = Immutable.fromJS(perspectives);
-  }
+const Dict = ({ dictionary, actions, selectedDicts, canSelectDictionaries }) => {
+  const id = dictionary.id;
+  const translations = dictionary.translations;
+  const authors = dictionary.additional_metadata.authors;
+  const english_status = dictionary.english_status;
+  const perspectives = dictionary.perspectives;
+  const isDownloaded = dictionary.isDownloaded;
+  const isChecked = selectedDicts.has(id);
 
   const getTranslation = useContext(TranslationContext);
 
   return (
     <li className="dict">
       {(config.buildType === "desktop" || config.buildType === "proxy") && canSelectDictionaries && (
-        <Checkbox defaultChecked={isChecked} onChange={() => actions.toggleDictionary(id.toJS())} />
+        <Checkbox defaultChecked={isChecked} onChange={() => actions.toggleDictionary(id)} />
       )}
       {(config.buildType === "desktop" || config.buildType === "proxy") && isDownloaded && <Icon name="download" />}
 
       <span className="dict-name">
-        {translations && T(translations.toJS())}{" "}
-        {config.buildType === "server" && canSelectDictionaries && status === "Published" && <Icon name="globe" />}
+        {translations && T(translations)}{" "}
+        {config.buildType === "server" && canSelectDictionaries && english_status === "Published" && (
+          <Icon name="globe" />
+        )}
       </span>
-      {authors && authors.size != 0 && <span className="dict-authors">({authors.toArray().join(", ")})</span>}
-      {perspectives && !selectorStatus && perspectives.valueSeq && (
-        <Dropdown inline text={`${getTranslation("View")} (${perspectives.size})`}>
+      {authors && authors.length > 0 && <span className="dict-authors">({authors.join(", ")})</span>}
+      {perspectives && !selectorStatus && perspectives.length > 0 && (
+        <Dropdown inline text={`${getTranslation("View")} (${perspectives.length})`}>
           <Dropdown.Menu>
-            {perspectives.valueSeq().map(pers => (
-              <Perspective key={pers.get("id")} perspective={pers} />
+            {perspectives.map(pers => (
+              <Perspective key={id2str(pers.id)} dictionary={dictionary} perspective={pers} />
             ))}
           </Dropdown.Menu>
         </Dropdown>
       )}
 
       {selectorStatus && (
-        <Link to="/distance_map/selected_languages" state={{ mainPerspectives: perspectives.toJS() }}>
+        <Link to="/distance_map/selected_languages" state={{ mainPerspectives: perspectives }}>
           {" "}
           <Button size="tiny" style={{ margin: "0 0 3px 0" }}>
             {" "}
@@ -93,46 +92,41 @@ const Dict = ({ dictionary, actions, selected, canSelectDictionaries }) => {
 };
 
 Dict.propTypes = {
-  dictionary: PropTypes.instanceOf(Immutable.Map).isRequired,
+  dictionary: PropTypes.object.isRequired,
   actions: PropTypes.shape({
     toggleDictionary: PropTypes.func.isRequired
   }).isRequired,
-  selected: PropTypes.instanceOf(Immutable.Set).isRequired,
+  selectedDicts: PropTypes.instanceOf(Set).isRequired,
   canSelectDictionaries: PropTypes.bool.isRequired
 };
 
 const Dictionary = compose(
   connect(
-    state => state.home,
+    ({ home: { selectedDicts } }) => ({ selectedDicts }),
     dispatch => ({ actions: bindActionCreators({ toggleDictionary }, dispatch) })
   ),
-  onlyUpdateForKeys(["selected"])
+  onlyUpdateForKeys(["selectedDicts"])
 )(Dict);
 
-const Language = ({ language, canSelectDictionaries }) => {
-  const translations = language.get("translations");
-  const children = language.get("children");
-  const id = language.get("id").toJS().toString();
-  const parent_id = language.get("parent_id");
-  const metadata = language.get("additional_metadata");
+const Language = ({ node, root, canSelectDictionaries }) => {
+  const language = node[0];
+  const translations = language.translations;
+
   let langClass = "lang-name";
-  if (parent_id == null) {
+  if (root) {
     langClass = "root-lang-name";
-  } else if (
-    checkLanguage({
-      id,
-      additional_metadata: metadata && metadata.toJS()
-    })
-  ) {
+  } else if (language.in_toc) {
     langClass = "confirmed-lang-name";
   }
 
   return (
-    <li className="lang" id={`lang_${id}`}>
-      <span className={langClass}>{translations && T(translations.toJS())}</span>
+    <li className="lang" id={id2str(language.id)}>
+      <span className={langClass}>{translations && T(translations)}</span>
       <ul>
-        {children.map(n => (
-          <Node key={n.get("id")} node={n} canSelectDictionaries={canSelectDictionaries} />
+        {node.length > 1 &&
+          node[1].map(n => <Language key={id2str(n[0].id)} node={n} canSelectDictionaries={canSelectDictionaries} />)}
+        {language.dictionaries.map(d => (
+          <Dictionary key={id2str(d.id)} dictionary={d} canSelectDictionaries={canSelectDictionaries} />
         ))}
       </ul>
     </li>
@@ -140,28 +134,44 @@ const Language = ({ language, canSelectDictionaries }) => {
 };
 
 Language.propTypes = {
-  language: PropTypes.instanceOf(Immutable.Map).isRequired,
   canSelectDictionaries: PropTypes.bool
 };
 
 Language.defaultProps = {
-  canSelectDictionaries: false
+  canSelectDictionaries: false,
+  root: false
 };
 
-const Node = ({ node, canSelectDictionaries }) => {
-  switch (node.get("type")) {
-    case "language":
-      return <Language language={node} canSelectDictionaries={canSelectDictionaries} />;
-    case "dictionary":
-      return <Dictionary dictionary={node} canSelectDictionaries={canSelectDictionaries} />;
-    default:
-      return <div>Unknown type</div>;
+const Grant = ({ node, root, ...rest }) => {
+  return (
+    <>
+      <h3>{T(node[0].translations)}</h3>
+      {node[1].map(n => (
+        <Node key={id2str(n[0].id)} node={n} root={root} {...rest} />
+      ))}
+    </>
+  );
+};
+
+const Organization = ({ node, root, ...rest }) => {
+  return (
+    <>
+      <h3>{T(node[0].translations)}</h3>
+      {node[1].map(n => (
+        <Node key={id2str(n[0].id)} node={n} root={root} {...rest} />
+      ))}
+    </>
+  );
+};
+
+const Node = ({ node, root, ...rest }) => {
+  if (node[0].__typename == "Language") {
+    return <Language node={node} root={true} {...rest} />;
+  } else if (node[0].__typename == "Grant") {
+    return <Grant node={node} root={true} {...rest} />;
+  } else if (node[0].__typename == "Organization") {
+    return <Organization node={node} root={true} {...rest} />;
   }
-};
-
-Node.propTypes = {
-  node: PropTypes.instanceOf(Immutable.Map).isRequired,
-  canSelectDictionaries: PropTypes.bool.isRequired
 };
 
 const Tree = ({ tree, canSelectDictionaries, selectorMode }) => {
@@ -169,15 +179,19 @@ const Tree = ({ tree, canSelectDictionaries, selectorMode }) => {
 
   return (
     <ul className="tree">
-      {tree.map(e => (
-        <Node key={e.get("id")} node={e} canSelectDictionaries={canSelectDictionaries} />
-      ))}
+      {tree[0] ? (
+        <Node key={id2str(tree[0].id)} node={tree} root={true} canSelectDictionaries={canSelectDictionaries} />
+      ) : (
+        tree[1].map(n => (
+          <Node key={id2str(n[0].id)} node={n} root={true} canSelectDictionaries={canSelectDictionaries} />
+        ))
+      )}
     </ul>
   );
 };
 
 Tree.propTypes = {
-  tree: PropTypes.instanceOf(Immutable.List).isRequired,
+  tree: PropTypes.array.isRequired,
   canSelectDictionaries: PropTypes.bool,
   selectorMode: PropTypes.bool
 };

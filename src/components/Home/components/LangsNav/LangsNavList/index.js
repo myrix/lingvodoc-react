@@ -19,6 +19,7 @@ const classNames = {
 };
 
 /* ----------- ENHANCERS ----------- */
+/*
 const addHandlers = withHandlers({
   onLangSelect: () => ev => {
     ev.preventDefault();
@@ -30,6 +31,7 @@ const addHandlers = withHandlers({
 });
 
 const enhance = compose(addHandlers, pure);
+*/
 
 /* ----------- COMPONENT ----------- */
 const LangsNavList = ({ data, onLangSelect }) => {
@@ -48,4 +50,5 @@ LangsNavList.propTypes = {
   onLangSelect: PropTypes.func.isRequired
 };
 
-export default enhance(LangsNavList);
+//export default enhance(LangsNavList);
+export default LangsNavList;

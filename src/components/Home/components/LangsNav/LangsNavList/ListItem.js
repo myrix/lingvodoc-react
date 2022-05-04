@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { compose, pure } from "recompose";
 
 import { chooseTranslation as T } from "api/i18n";
+import { compositeIdToString as id2str } from "utils/compositeId";
 
 /* ----------- PROPS ----------- */
 const classNames = {
@@ -23,23 +24,22 @@ const ListItem = ({ data, onLangSelect }) => {
 
   const itemList = list.map((lang, index, arr) => {
     const thinSpace = "\u2009";
+    const translation = lang.translation;
+
     let text = null;
-    if (!lang.dictsCount.dicts) {
-      text = `${T(lang.translations)} [${lang.dictsCount.corps}]`;
-    } else if (!lang.dictsCount.corps) {
-      text = `${T(lang.translations)} [${lang.dictsCount.dicts}]`;
+    if (!lang.dictionary_count) {
+      text = `${translation} [${lang.corpus_count}]`;
+    } else if (!lang.corpus_count) {
+      text = `${translation} [${lang.dictionary_count}]`;
     } else {
-      text = `${T(lang.translations)} [${lang.dictsCount.dicts}${thinSpace}|${thinSpace}${lang.dictsCount.corps}]`;
+      text = `${translation} [${lang.dictionary_count}${thinSpace}|${thinSpace}${lang.corpus_count}]`;
     }
 
+    const id_str = id2str(lang.id);
+
     return (
-      <li key={lang.id} className={classNames.innerItem}>
-        <button
-          className={classNames.button}
-          data-id={lang.id}
-          data-value={T(lang.translations)}
-          onClick={onLangSelect}
-        >
+      <li key={id_str} className={classNames.innerItem}>
+        <button className={classNames.button} data-id={id_str} data-value={translation} onClick={onLangSelect}>
           {text}
         </button>
         {`${index !== arr.length - 1 ? ", " : ""}`}

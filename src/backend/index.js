@@ -12,15 +12,13 @@ export const queryCounter = gql`
 
 export const languagesQuery = gql`
   query Languages {
-    language_tree {
+    language_order {
       id
       parent_id
       translations
       created_at
       translation_gist_id
-      additional_metadata {
-        toc_mark
-      }
+      in_toc
     }
   }
 `;

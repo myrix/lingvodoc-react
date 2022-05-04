@@ -223,15 +223,15 @@ function SelectorLangGroup(props) {
           name: "dictionaryWithPerspectives"
         })
         .then(result => {
-          const { language_tree, dictionaries, perspectives, is_authenticated } = result.data;
+          const { language_order, dictionaries, perspectives, is_authenticated } = result.data;
           const filteredDictionary = checkCoordAndLexicalEntries(dictionaries);
-          const fileredLanguageTree = language_tree.map(lang => {
+          const fileredLanguageTree = language_order.map(lang => {
             lang.dictionaries = checkCoordAndLexicalEntries(lang.dictionaries);
             return lang;
           });
 
           actions.setDataForTree({
-            language_tree: fileredLanguageTree,
+            language_order: fileredLanguageTree,
             dictionaries: filteredDictionary,
             perspectives,
             is_authenticated,

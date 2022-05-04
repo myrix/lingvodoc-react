@@ -83,7 +83,7 @@ const Languages = ({ height, selected, onSelect, expanded = true, inverted = tru
     data: languagesData,
     refetch
   } = useQuery(languagesQuery, {
-    onCompleted: data => setTreeDataFromQuery(data.language_tree)
+    onCompleted: data => setTreeDataFromQuery(data.language_order)
   });
 
   const [deleteLanguage] = useMutation(deleteLanguageMutation, { onCompleted: () => refetch() });
@@ -184,8 +184,7 @@ const Languages = ({ height, selected, onSelect, expanded = true, inverted = tru
       }
       if (updatableTOC && user.id === 1) {
         const modifying = modifyingTocs.includes(compositeIdToString(node.id));
-        const staticCheck = checkLanguageId(node.id);
-        const tocMark = staticCheck || (node.additional_metadata && node.additional_metadata.toc_mark);
+        const tocMark = node.in_toc;
 
         nodeProps.buttons.push(
           <Button

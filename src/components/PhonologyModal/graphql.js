@@ -97,7 +97,7 @@ export const phonologyPerspectiveInfoQuery = gql`
         translations
       }
     }
-    language_tree {
+    language_order {
       id
       parent_id
       translations

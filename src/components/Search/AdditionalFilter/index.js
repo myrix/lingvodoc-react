@@ -144,7 +144,7 @@ class AdditionalFilter extends PureComponent {
   constructor(props) {
     super();
 
-    const rawLanguagesTree = buildLanguageTree(fromJS(props.languagesQuery.language_tree)).toJS();
+    const rawLanguagesTree = buildLanguageTree(fromJS(props.languagesQuery.language_order)).toJS();
 
     const { hasAudio, kind, years, humanSettlement, authors, languageVulnerability, grammaticalSigns } = props.data;
 
@@ -678,7 +678,7 @@ AdditionalFilterWrap.propTypes = {
 /* ----------- QUERIES ----------- */
 const languagesWithDictionariesQuery = gql`
   query Languages {
-    language_tree {
+    language_order {
       id
       parent_id
       translations

@@ -28,7 +28,6 @@ import { bindActionCreators } from "redux";
 
 import { chooseTranslation as T } from "api/i18n";
 import { connectMutation } from "components/GroupingTagModal/graphql";
-import { checkLanguage, languageIdList } from "components/Home/components/LangsNav";
 import { closeModal } from "ducks/cognateAnalysis";
 import TranslationContext from "Layout/TranslationContext";
 import { compositeIdToString as id2str } from "utils/compositeId";
@@ -1316,6 +1315,8 @@ class CognateAnalysisModal extends React.Component {
       query: cognateAnalysisDataQuery,
       variables: { perspectiveId }
     });
+
+    throw "Not implemented.";
 
     const language_id_list = languageIdList.slice();
 

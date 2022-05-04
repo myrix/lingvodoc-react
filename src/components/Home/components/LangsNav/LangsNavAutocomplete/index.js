@@ -47,7 +47,7 @@ const addHandlers = withHandlers({
         setLangsNavAcBeside(true);
       }
 
-      goToLanguage(item.id);
+      //goToLanguage(item.id);
 
       return setLanguage(value);
     },
@@ -148,7 +148,7 @@ const LangsNavAutocomplete = props => {
                 className={classNames.disableBesideButton}
                 type="button"
                 onClick={disableLangsNavAcBeside}
-                aria-label={getTranslation("Закрыть ввод языка")}
+                aria-label={getTranslation("Close language search")}
               >
                 <Icon name="window close outline" />
               </button>

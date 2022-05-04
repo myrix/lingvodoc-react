@@ -319,7 +319,7 @@ class LinkModalContent extends React.PureComponent {
     const {
       loading,
       error,
-      language_tree: allLanguages,
+      language_order: allLanguages,
       dictionaries: allDictionaries,
       perspectives: allPerspectives,
       perspective
@@ -367,7 +367,7 @@ class LinkModalContent extends React.PureComponent {
 
 LinkModalContent.propTypes = {
   data: PropTypes.shape({
-    language_tree: PropTypes.array,
+    language_order: PropTypes.array,
     dictionaries: PropTypes.array,
     perspectives: PropTypes.array
   }).isRequired,

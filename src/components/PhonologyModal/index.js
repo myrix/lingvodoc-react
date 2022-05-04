@@ -151,8 +151,8 @@ class PhonologyModal extends React.Component {
           variables: {}
         })
         .then(
-          ({ data: { perspectives, dictionaries, language_tree } }) => {
-            this.initialize_perspective_data(perspectives, dictionaries, language_tree);
+          ({ data: { perspectives, dictionaries, language_order } }) => {
+            this.initialize_perspective_data(perspectives, dictionaries, language_order);
           },
 
           error => {
@@ -165,7 +165,7 @@ class PhonologyModal extends React.Component {
     }
   }
 
-  initialize_perspective_data(perspectives, dictionaries, language_tree) {
+  initialize_perspective_data(perspectives, dictionaries, language_order) {
     const tree = assignDictsToTree(
       buildDictTrees(
         fromJS({
@@ -174,7 +174,7 @@ class PhonologyModal extends React.Component {
           dictionaries
         })
       ),
-      buildLanguageTree(fromJS(language_tree))
+      buildLanguageTree(fromJS(language_order))
     ).toJS();
 
     /* Collecting perspectives by languages and dictionaries. */

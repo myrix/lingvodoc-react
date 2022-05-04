@@ -61,7 +61,7 @@ export const searchQuery = gql`
 
 export const languageTreeSourceQuery = gql`
   query languageTreeSource {
-    language_tree {
+    language_order {
       id
       parent_id
       translations

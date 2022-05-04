@@ -212,7 +212,7 @@ const dictionaryWithPerspectivesQuery = gql`
         participant
       }
     }
-    language_tree {
+    language_order {
       id
       parent_id
       translations
@@ -250,7 +250,7 @@ const dictionaryWithPerspectivesProxyQuery = gql`
         participant
       }
     }
-    language_tree {
+    language_order {
       id
       parent_id
       translations
@@ -261,7 +261,7 @@ const dictionaryWithPerspectivesProxyQuery = gql`
 `;
 
 const AuthWrapper = ({
-  data: { perspectives, grants, language_tree: languages, is_authenticated: isAuthenticated, dictionaries }
+  data: { perspectives, grants, language_order: languages, is_authenticated: isAuthenticated, dictionaries }
 }) => {
   const Component = compose(
     connect(state => ({ ...state.router })),
@@ -294,7 +294,7 @@ AuthWrapper.propTypes = {
     loading: PropTypes.bool.isRequired,
     perspectives: PropTypes.array,
     grants: PropTypes.array,
-    language_tree: PropTypes.array,
+    language_order: PropTypes.array,
     is_authenticated: PropTypes.bool
   }).isRequired
 };

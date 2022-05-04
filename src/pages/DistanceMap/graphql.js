@@ -35,7 +35,7 @@ export const dictionaryWithPerspectivesQuery = gql`
       parent_id
       translations
     }
-    language_tree {
+    language_order {
       id
       parent_id
       translations

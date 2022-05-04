@@ -34,26 +34,37 @@ const authenticatedCorporaQuery = gql`
         translations
       }
     }
+  }
+`;
+
+const authenticatedCorporaPermissionsQuery = gql`
+  query AuthCorpora {
+    dictionaries(proxy: true, category: 1) {
+      id
+      parent_id
+      translations
+      status
+      category
+      additional_metadata {
+        authors
+      }
+      perspectives {
+        id
+        translations
+      }
+    }
     permission_lists(proxy: true) {
       view {
         id
-        parent_id
-        translations
       }
       edit {
         id
-        parent_id
-        translations
       }
       publish {
         id
-        parent_id
-        translations
       }
       limited {
         id
-        parent_id
-        translations
       }
     }
   }
@@ -75,26 +86,37 @@ const guestCorporaQuery = gql`
         translations
       }
     }
+  }
+`;
+
+const guestCorporaPermissionsQuery = gql`
+  query GuestCorpora {
+    dictionaries(proxy: false, published: true, category: 1) {
+      id
+      parent_id
+      translations
+      status
+      category
+      additional_metadata {
+        authors
+      }
+      perspectives {
+        id
+        translations
+      }
+    }
     permission_lists(proxy: false) {
       view {
         id
-        parent_id
-        translations
       }
       edit {
         id
-        parent_id
-        translations
       }
       publish {
         id
-        parent_id
-        translations
       }
       limited {
         id
-        parent_id
-        translations
       }
     }
   }
@@ -209,7 +231,7 @@ const dictionaryWithPerspectivesQuery = gql`
         participant
       }
     }
-    language_tree {
+    language_order {
       id
       parent_id
       translations
@@ -250,7 +272,7 @@ const dictionaryWithPerspectivesProxyQuery = gql`
         participant
       }
     }
-    language_tree {
+    language_order {
       id
       parent_id
       translations
@@ -264,15 +286,24 @@ const dictionaryWithPerspectivesProxyQuery = gql`
 `;
 
 const AuthWrapper = ({
-  data: { perspectives, grants, language_tree: languages, is_authenticated: isAuthenticated, dictionaries }
+  data: { perspectives, grants, language_order: languages, is_authenticated: isAuthenticated, dictionaries }
 }) => {
   const Component = compose(
     connect(state => ({ ...state.router })),
-    graphql(isAuthenticated ? authenticatedCorporaQuery : guestCorporaQuery, {
-      options: {
-        fetchPolicy: "network-only"
+    graphql(
+      isAuthenticated
+        ? config.buildType === "server"
+          ? authenticatedCorporaQuery
+          : authenticatedCorporaPermissionsQuery
+        : config.buildType === "server"
+        ? guestCorporaQuery
+        : guestCorporaPermissionsQuery,
+      {
+        options: {
+          fetchPolicy: "network-only"
+        }
       }
-    })
+    )
   )(CorporaAll);
 
   if (config.buildType === "server") {
@@ -297,7 +328,7 @@ AuthWrapper.propTypes = {
     loading: PropTypes.bool.isRequired,
     perspectives: PropTypes.array,
     grants: PropTypes.array,
-    language_tree: PropTypes.array,
+    language_order: PropTypes.array,
     is_authenticated: PropTypes.bool
   }).isRequired
 };
