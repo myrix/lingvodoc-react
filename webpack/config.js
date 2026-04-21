@@ -1,7 +1,7 @@
 const path = require("path");
 
 module.exports = {
-  port: 3200,
+  port: process.env.PORT ? parseInt(process.env.PORT, 10) : 3200,
   publicPath: "/assets/",
   srcPath: path.join(__dirname, "../src")
 };
