@@ -8,6 +8,12 @@ import { compose, onlyUpdateForKeys } from "recompose";
 
 import TranslationContext from "Layout/TranslationContext";
 
+// Chunk 9.3 frontend update (2026-04-24): switched from int `roles_ids`
+// wire format to canonical `roles_names` (strings of the form
+// `${subject}_${action}`). Backend emits both during the transition
+// release (see lingvodoc commit cycle on keto branch); cleanup release
+// drops `roles_ids` and this file stays on `roles_names`.
+
 const queryDictionary = gql`
   query DictionaryRoles($id: LingvodocID!) {
     dictionary(id: $id) {
@@ -67,36 +73,39 @@ const queryPerspective = gql`
 `;
 
 const addDictionaryRoleMutation = gql`
-  mutation addRole($id: LingvodocID!, $userId: Int!, $rolesIds: [Int]!) {
-    add_dictionary_roles(id: $id, user_id: $userId, roles_users: $rolesIds) {
+  mutation addRole($id: LingvodocID!, $userId: Int!, $rolesNames: [String]!) {
+    add_dictionary_roles(id: $id, user_id: $userId, roles_users_names: $rolesNames) {
       triumph
     }
   }
 `;
 
 const deleteDictionaryRoleMutation = gql`
-  mutation deleteRole($id: LingvodocID!, $userId: Int!, $rolesIds: [Int]!) {
-    delete_dictionary_roles(id: $id, user_id: $userId, roles_users: $rolesIds) {
+  mutation deleteRole($id: LingvodocID!, $userId: Int!, $rolesNames: [String]!) {
+    delete_dictionary_roles(id: $id, user_id: $userId, roles_users_names: $rolesNames) {
       triumph
     }
   }
 `;
 
 const addPerspectiveRoleMutation = gql`
-  mutation addRole($id: LingvodocID!, $userId: Int!, $rolesIds: [Int]!) {
-    add_perspective_roles(id: $id, user_id: $userId, roles_users: $rolesIds) {
+  mutation addRole($id: LingvodocID!, $userId: Int!, $rolesNames: [String]!) {
+    add_perspective_roles(id: $id, user_id: $userId, roles_users_names: $rolesNames) {
       triumph
     }
   }
 `;
 
 const deletePerspectiveRoleMutation = gql`
-  mutation deleteRole($id: LingvodocID!, $userId: Int!, $rolesIds: [Int]!) {
-    delete_perspective_roles(id: $id, user_id: $userId, roles_users: $rolesIds) {
+  mutation deleteRole($id: LingvodocID!, $userId: Int!, $rolesNames: [String]!) {
+    delete_perspective_roles(id: $id, user_id: $userId, roles_users_names: $rolesNames) {
       triumph
     }
   }
 `;
+
+// Canonical role-name form matching backend ROLE_CATALOG.
+const roleName = group => `${group.subject}_${group.action}`;
 
 class Roles extends React.Component {
   static hasRole(user, role) {
@@ -124,7 +133,7 @@ class Roles extends React.Component {
     } = this.props;
     const mutation = Roles.hasRole(user, role) ? deleteRole : addRole;
     mutation({
-      variables: { id, userId: user.id, rolesIds: [role.group.id] }
+      variables: { id, userId: user.id, rolesNames: [roleName(role.group)] }
     }).then(refetch);
   }
 
@@ -137,7 +146,7 @@ class Roles extends React.Component {
     const { selectedUser } = this.state;
 
     addRole({
-      variables: { id, userId: selectedUser, rolesIds: permissions.map(p => p.group.id) }
+      variables: { id, userId: selectedUser, rolesNames: permissions.map(p => roleName(p.group)) }
     }).then(() => {
       refetch().then(() => this.setState({ selectedUser: undefined }));
     });
@@ -150,7 +159,7 @@ class Roles extends React.Component {
       data: { refetch }
     } = this.props;
     deleteRole({
-      variables: { id, userId: user, rolesIds: permissions.map(p => p.group.id) }
+      variables: { id, userId: user, rolesNames: permissions.map(p => roleName(p.group)) }
     }).then(refetch);
   }
 
@@ -195,7 +204,7 @@ class Roles extends React.Component {
     const permissions = groups.map(group => ({
       group,
       users: rolesUsers
-        .filter(role => role.roles_ids.indexOf(group.id) >= 0)
+        .filter(role => (role.roles_names || []).indexOf(roleName(group)) >= 0)
         .map(role => find(allUsers, u => u.id === role.user_id))
     }));
 
