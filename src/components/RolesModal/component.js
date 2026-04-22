@@ -8,11 +8,15 @@ import { compose, onlyUpdateForKeys } from "recompose";
 
 import TranslationContext from "Layout/TranslationContext";
 
-// Chunk 9.3 frontend update (2026-04-24): switched from int `roles_ids`
-// wire format to canonical `roles_names` (strings of the form
-// `${subject}_${action}`). Backend emits both during the transition
-// release (see lingvodoc commit cycle on keto branch); cleanup release
-// drops `roles_ids` and this file stays on `roles_names`.
+// Chunk 9.3 frontend update (2026-04-24):
+// - READ side uses `roles_names` preferred, with fallback to `roles_ids`
+//   for backward-compat with backends not yet on Chunk 9.3 dual-format.
+// - WRITE (mutation) side keeps `rolesIds` — the legacy int-list API is
+//   still supported by both pre- and post-Chunk-9.3 backends. Switching
+//   mutations to rolesNames happens in the cleanup release when the
+//   backend drops rolesIds support.
+// This shape guards against backend/frontend deploy-order skew during
+// the transition.
 
 const queryDictionary = gql`
   query DictionaryRoles($id: LingvodocID!) {
@@ -73,32 +77,32 @@ const queryPerspective = gql`
 `;
 
 const addDictionaryRoleMutation = gql`
-  mutation addRole($id: LingvodocID!, $userId: Int!, $rolesNames: [String]!) {
-    add_dictionary_roles(id: $id, user_id: $userId, roles_users_names: $rolesNames) {
+  mutation addRole($id: LingvodocID!, $userId: Int!, $rolesIds: [Int]!) {
+    add_dictionary_roles(id: $id, user_id: $userId, roles_users: $rolesIds) {
       triumph
     }
   }
 `;
 
 const deleteDictionaryRoleMutation = gql`
-  mutation deleteRole($id: LingvodocID!, $userId: Int!, $rolesNames: [String]!) {
-    delete_dictionary_roles(id: $id, user_id: $userId, roles_users_names: $rolesNames) {
+  mutation deleteRole($id: LingvodocID!, $userId: Int!, $rolesIds: [Int]!) {
+    delete_dictionary_roles(id: $id, user_id: $userId, roles_users: $rolesIds) {
       triumph
     }
   }
 `;
 
 const addPerspectiveRoleMutation = gql`
-  mutation addRole($id: LingvodocID!, $userId: Int!, $rolesNames: [String]!) {
-    add_perspective_roles(id: $id, user_id: $userId, roles_users_names: $rolesNames) {
+  mutation addRole($id: LingvodocID!, $userId: Int!, $rolesIds: [Int]!) {
+    add_perspective_roles(id: $id, user_id: $userId, roles_users: $rolesIds) {
       triumph
     }
   }
 `;
 
 const deletePerspectiveRoleMutation = gql`
-  mutation deleteRole($id: LingvodocID!, $userId: Int!, $rolesNames: [String]!) {
-    delete_perspective_roles(id: $id, user_id: $userId, roles_users_names: $rolesNames) {
+  mutation deleteRole($id: LingvodocID!, $userId: Int!, $rolesIds: [Int]!) {
+    delete_perspective_roles(id: $id, user_id: $userId, roles_users: $rolesIds) {
       triumph
     }
   }
@@ -133,7 +137,7 @@ class Roles extends React.Component {
     } = this.props;
     const mutation = Roles.hasRole(user, role) ? deleteRole : addRole;
     mutation({
-      variables: { id, userId: user.id, rolesNames: [roleName(role.group)] }
+      variables: { id, userId: user.id, rolesIds: [role.group.id] }
     }).then(refetch);
   }
 
@@ -146,7 +150,7 @@ class Roles extends React.Component {
     const { selectedUser } = this.state;
 
     addRole({
-      variables: { id, userId: selectedUser, rolesNames: permissions.map(p => roleName(p.group)) }
+      variables: { id, userId: selectedUser, rolesIds: permissions.map(p => p.group.id) }
     }).then(() => {
       refetch().then(() => this.setState({ selectedUser: undefined }));
     });
@@ -159,7 +163,7 @@ class Roles extends React.Component {
       data: { refetch }
     } = this.props;
     deleteRole({
-      variables: { id, userId: user, rolesNames: permissions.map(p => roleName(p.group)) }
+      variables: { id, userId: user, rolesIds: permissions.map(p => p.group.id) }
     }).then(refetch);
   }
 
@@ -204,7 +208,16 @@ class Roles extends React.Component {
     const permissions = groups.map(group => ({
       group,
       users: rolesUsers
-        .filter(role => (role.roles_names || []).indexOf(roleName(group)) >= 0)
+        .filter(role => {
+          // Prefer roles_names (Chunk 9.3 canonical); fall back to roles_ids
+          // for backends on pre-Chunk-9.3 code that don't emit roles_names yet.
+          // During the transition release both can coexist; this guards against
+          // backend/frontend version skew in deploy rollout order.
+          if (role.roles_names && role.roles_names.length > 0) {
+            return role.roles_names.indexOf(roleName(group)) >= 0;
+          }
+          return (role.roles_ids || []).indexOf(group.id) >= 0;
+        })
         .map(role => find(allUsers, u => u.id === role.user_id))
     }));
 
